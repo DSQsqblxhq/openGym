@@ -1,0 +1,33 @@
+# Fork only: builds a debug APK of this branch for testing on a phone. Not part of any pull request.
+name: Test APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-test-apk]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Mobile web bundle
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:mobile
+      - name: Debug APK (installs as "openGym Test", next to the real app)
+        working-directory: frontend/android
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        run: ./gradlew :app:assembleSideloadDebug --no-daemon
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: openGym-test-apk
+          path: frontend/android/app/build/outputs/apk/sideload/debug/app-sideload-debug.apk
+          compression-level: 0
+          retention-days: 30
