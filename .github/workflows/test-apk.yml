@@ -26,7 +26,13 @@ jobs:
           npm run build:mobile
       - name: Debug APK (installs as "openGym Test", next to the real app)
         working-directory: frontend/android
-        run: ./gradlew :app:assembleSideloadDebug --no-daemon
+        # Maven Central sometimes answers 429 to shared runners: try again after a pause.
+        run: |
+          for i in 1 2 3; do
+            ./gradlew :app:assembleSideloadDebug --no-daemon && exit 0
+            sleep $((i * 60))
+          done
+          exit 1
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: openGym-test-apk
